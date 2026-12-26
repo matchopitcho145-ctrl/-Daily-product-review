@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from pathlib import Path
+import html
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -9,6 +10,8 @@ RSS_FEEDS = [
 ]
 
 KEYWORDS = ("ai", "llm", "agent", "python", "github", "security", "tool", "release")
+
+MAX_ITEMS = 8
 
 
 def fetch_items(source_name: str, url: str) -> list[tuple[str, str, str]]:
@@ -32,39 +35,86 @@ def fetch_items(source_name: str, url: str) -> list[tuple[str, str, str]]:
     return results
 
 
+def build_report(items: list[tuple[str, str, str]]) -> tuple[str, str]:
+    """Build the plain-text report and its Telegram HTML version."""
+    items = items[:MAX_ITEMS]
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    source_count = len(RSS_FEEDS)
+
+    if items:
+        status = f"تم العثور على {len(items)} عناصر مطابقة من {source_count} مصادر"
+        summary = (
+            f"راجعت {source_count} مصادر واخترت {len(items)} عناصر تتعلق بالذكاء الاصطناعي "
+            f"أو البايثون أو أدوات التطوير أو الأمن أو الإصدارات، مرتبة حسب ترتيب ظهورها."
+        )
+    else:
+        status = "لا توجد عناصر مطابقة اليوم"
+        summary = (
+            "لم تظهر أي مقالات أو أخبار مطابقة للكلمات المفتاحية في المصادر المتاحة. "
+            "يمكن توسيع الكلمات المفتاحية أو المحاولة في يوم آخر."
+        )
+
+    plain = [
+        "📊 تقرير اليوم: الذكاء الاصطناعي والبايثون",
+        f"التاريخ: {now}",
+        "",
+        f"الحالة: {status}",
+        "",
+        "الملخص:",
+        summary,
+        "",
+        "أهم العناصر:",
+    ]
+    rich = [
+        "<b>📊 تقرير اليوم: الذكاء الاصطناعي والبايثون</b>",
+        f"التاريخ: {now}",
+        "",
+        f"<b>الحالة:</b> {html.escape(status)}",
+        "",
+        "<b>الملخص:</b>",
+        html.escape(summary),
+        "",
+        "<b>أهم العناصر:</b>",
+    ]
+
+    if not items:
+        plain.append("لا توجد عناصر لعرضها اليوم.")
+        rich.append("لا توجد عناصر لعرضها اليوم.")
+    else:
+        for index, (source, title, link) in enumerate(items, start=1):
+            plain.extend([f"{index}. {title}", f"المصدر: {source}"])
+            if link:
+                plain.append(f"الرابط: {link}")
+            plain.append("")
+
+            rich.append(f"<b>{index}. {html.escape(title)}</b>")
+            rich.append(f"المصدر: {html.escape(source)}")
+            if link:
+                rich.append(f'<a href="{html.escape(link, quote=True)}">الرابط</a>')
+            rich.append("")
+
+    plain.append("تقرير آلي يُجمع كل صباح من مصادر مفتوحة.")
+    rich.append("تقرير آلي يُجمع كل صباح من مصادر مفتوحة.")
+
+    return "\n".join(plain).strip() + "\n", "\n".join(rich).strip()
+
+
 def main() -> None:
     collected = []
     seen_links = set()
 
     for name, url in RSS_FEEDS:
-        for src, title, link in fetch_items(name, url):
+        for source, title, link in fetch_items(name, url):
             key = link or title
             if key in seen_links:
                 continue
             seen_links.add(key)
-            collected.append((src, title, link))
+            collected.append((source, title, link))
 
-    top_items = collected[:8]
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    skill_status = "present" if Path("SKILL.md").exists() else "missing"
+    plain, rich = build_report(collected)
 
-    lines = [
-        "=== DAILY AI & PYTHON BRIEF ===",
-        f"التاريخ: {now}",
-        f"SKILL.md: {skill_status}",
-        f"عدد العناصر المختارة: {len(top_items)}",
-        "",
-    ]
-
-    if not top_items:
-        lines.append("ما كايناش عناصر مطابقة اليوم، جرّب توسيع الكلمات المفتاحية.")
-    else:
-        for i, (src, title, link) in enumerate(top_items, start=1):
-            lines.append(f"{i}. [{src}] {title}")
-            if link:
-                lines.append(f"   {link}")
-
-    Path("report.txt").write_text("\n".join(lines), encoding="utf-8")
+    Path("report.txt").write_text(plain, encoding="utf-8")
+    Path("report_telegram.html").write_text(rich, encoding="utf-8")
 
 
 if __name__ == "__main__":
