@@ -113,6 +113,17 @@ def build_digest(leads):
     lines.append("")
     lines.append(f"_Généré le {datetime.now().strftime('%Y-%m-%d %H:%M')}_")
     lines.append("")
+    lines.append("## ملخص سريع للسكرتارية")
+    lines.append("")
+    hot_leads = [r for r in results if r["classification"] == "HOT"]
+    overdue = [r for r in results if r["followup_risk"]]
+    if hot_leads:
+        lines.append("**اتصل أولاً:** " + "، ".join(f"{r['lead']['name']} ({r['lead']['service']})" for r in hot_leads))
+    else:
+        lines.append("**اتصل أولاً:** لا يوجد leads ساخنون.")
+    lines.append(f"**متابعة متأخرة:** {len(overdue)} lead.")
+    lines.append("**خطة عمل:** اتصل بـ HOT leads اليوم، ثم أرسل مسودات الردود لـ WARM، وأعد تفعيل COLD via WhatsApp.")
+    lines.append("")
     lines.append("## Résumé exécutif (عربي)")
     lines.append("")
     lines.append(f"تم تحليل {len(leads)} leads: {len(hot)} ساخن (HOT)، {len(warm)} دافئ (WARM)، {len(cold)} بارد (COLD).")
