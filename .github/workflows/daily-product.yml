@@ -12,9 +12,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Verify SKILL baseline
         run: |
           test -f SKILL.md
           echo "Baseline ready"
-          cat SKILL.md
-          
+
+      - name: Generate mobile-safe report
+        run: python scripts/generate_report.py
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-product-report
+          path: report.txt
