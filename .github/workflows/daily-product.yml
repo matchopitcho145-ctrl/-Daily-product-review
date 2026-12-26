@@ -1,0 +1,20 @@
+name: daily-product
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify SKILL baseline
+        run: |
+          test -f SKILL.md
+          echo "Baseline ready"
+          cat SKILL.md
+          
