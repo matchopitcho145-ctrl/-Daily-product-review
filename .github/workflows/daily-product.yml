@@ -1,38 +1,5 @@
-name: daily-product
-
 on:
+  workflow_dispatch:
   schedule:
     - cron: "0 8 * * *"
-  workflow_dispatch:
-
-jobs:
-  review:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Verify SKILL baseline
-        run: |
-          test -f SKILL.md
-          echo "Baseline ready"
-
-      - name: Generate mobile-safe report
-        run: python scripts/generate_report.py
-
-      - name: Upload report artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: daily-product-report
-          path: report.txt
-
-      - name: Send report to Telegram
-        env:
-          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python scripts/send_telegram.py
+    
