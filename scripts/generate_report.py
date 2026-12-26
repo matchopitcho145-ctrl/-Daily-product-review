@@ -1,38 +1,48 @@
-from datetime import datetime, timezone
-from pathlib import Path
+import os
+import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 
-RSS_URL = "https://hnrss.org/frontpage"
+TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
+CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+MAX_LEN = 3800
+
+
+def split_text(text: str, limit: int = MAX_LEN) -> list[str]:
+    chunks, current = [], []
+    size = 0
+    for line in text.splitlines():
+        add = len(line) + 1
+        if size + add > limit and current:
+            chunks.append("\n".join(current))
+            current = [line]
+            size = add
+        else:
+            current.append(line)
+            size += add
+    if current:
+        chunks.append("\n".join(current))
+    return chunks
+
+
+def send_chunk(text: str) -> None:
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    payload = urllib.parse.urlencode({
+        "chat_id": CHAT_ID,
+        "text": text,
+        "disable_web_page_preview": "true",
+    }).encode("utf-8")
+    req = urllib.request.Request(url, data=payload, method="POST")
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        resp.read()
 
 
 def main() -> None:
-    req = urllib.request.Request(RSS_URL, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        xml_data = resp.read()
-
-    root = ET.fromstring(xml_data)
-    items = root.findall(".//item")[:5]
-
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    skill_status = "present" if Path("SKILL.md").exists() else "missing"
-
-    lines = [
-        "=== DAILY RSS DIGEST ===",
-        f"التاريخ: {now}",
-        "المصدر: Hacker News",
-        f"SKILL.md: {skill_status}",
-        "",
-    ]
-
-    for i, item in enumerate(items, start=1):
-        title = (item.findtext("title") or "بدون عنوان").strip()
-        link = (item.findtext("link") or "").strip()
-        lines.append(f"{i}. {title}")
-        if link:
-            lines.append(f"   {link}")
-
-    Path("report.txt").write_text("\n".join(lines), encoding="utf-8")
+    with open("report.txt", encoding="utf-8") as f:
+        content = f.read().strip()
+    if not content:
+        return
+    for chunk in split_text(content):
+        send_chunk(chunk)
 
 
 if __name__ == "__main__":
