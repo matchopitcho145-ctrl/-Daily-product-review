@@ -31,18 +31,8 @@ jobs:
           name: daily-product-report
           path: report.txt
 
-            - name: Send report to Telegram
+      - name: Send report to Telegram
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          python - <<'EOF'
-          import os, urllib.request, urllib.parse
-          text = open("report.txt", encoding="utf-8").read()
-          token = os.environ["BOT_TOKEN"]
-          chat_id = os.environ["CHAT_ID"]
-          url = f"https://api.telegram.org/bot{token}/sendMessage"
-          data = urllib.parse.urlencode({"chat_id": chat_id, "text": text}).encode()
-          urllib.request.urlopen(urllib.request.Request(url, data=data))
-          EOF
-
+        run: python scripts/send_telegram.py
