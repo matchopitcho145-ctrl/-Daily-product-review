@@ -28,7 +28,7 @@ jobs:
 
       - name: Upload report artifact
         if: ${{ hashFiles('reports/clinic_qualifier_latest.md') != '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: clinic-qualifier-report
           path: reports/clinic_qualifier_latest.md
