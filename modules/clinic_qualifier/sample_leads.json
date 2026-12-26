@@ -1,0 +1,82 @@
+[
+  {
+    "id": "L001",
+    "name": "Sara El Amrani",
+    "service": "Botox",
+    "budget_mad": 3500,
+    "urgency_days": 2,
+    "city": "Casablanca",
+    "channel": "WhatsApp",
+    "notes": "Veut un rdv rapide avant un mariage. Demande disponibilités cette semaine."
+  },
+  {
+    "id": "L002",
+    "name": "Youssef Berrada",
+    "service": "Hair Transplant",
+    "budget_mad": 45000,
+    "urgency_days": 5,
+    "city": "Rabat",
+    "channel": "Instagram",
+    "notes": "Demande prix et résultats avant/après. Très intéressé, veut consultation."
+  },
+  {
+    "id": "L003",
+    "name": "Nadia Tazi",
+    "service": "Laser Hair Removal",
+    "budget_mad": 8000,
+    "urgency_days": 14,
+    "city": "Marrakech",
+    "channel": "Facebook",
+    "notes": "Hésite entre 3 séances ou forfait complet. Pas de réponse depuis 3 jours."
+  },
+  {
+    "id": "L004",
+    "name": "Karim Benjelloun",
+    "service": "Rhinoplasty",
+    "budget_mad": 60000,
+    "urgency_days": 30,
+    "city": "Casablanca",
+    "channel": "Website",
+    "notes": "Premier contact, demande simulation 3D. Pas de retour depuis 5 jours."
+  },
+  {
+    "id": "L005",
+    "name": "Fatima Zahra Idrissi",
+    "service": "Dermal Fillers",
+    "budget_mad": 2500,
+    "urgency_days": 1,
+    "city": "Tangier",
+    "channel": "WhatsApp",
+    "notes": "Veut correction rapide des lèvres. Budget serré, veut promo."
+  },
+  {
+    "id": "L006",
+    "name": "Amine Chraibi",
+    "service": "Teeth Whitening",
+    "budget_mad": 1500,
+    "urgency_days": 21,
+    "city": "Fes",
+    "channel": "Referral",
+    "notes": "Recommandé par un patient existant. Flexible sur la date."
+  },
+  {
+    "id": "L007",
+    "name": "Houda Mansouri",
+    "service": "Body Contouring",
+    "budget_mad": 20000,
+    "urgency_days": 7,
+    "city": "Agadir",
+    "channel": "Instagram",
+    "notes": "Veut voir les résultats et le temps de récupération. En attente de réponse depuis 2 jours."
+  },
+  {
+    "id": "L008",
+    "name": "Omar Alaoui",
+    "service": "Skin Rejuvenation",
+    "budget_mad": 4000,
+    "urgency_days": 60,
+    "city": "Casablanca",
+    "channel": "Website",
+    "notes": "Simple demande d'information. Pas de budget confirmé."
+  }
+]
