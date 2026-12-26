@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic & Aesthetic Lead Qualifier Pro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { direction: rtl; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans Arabic", "Segoe UI Arabic", sans-serif; background: #f3f4f6; color: #111827; line-height: 1.5; padding: 16px; padding-bottom: 90px; }
+  .container { max-width: 720px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .brand { font-size: 1.2rem; font-weight: 800; color: #111827; display: flex; align-items: center; gap: 8px; }
+  .brand .dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.2); }
+  .subtitle { font-size: 0.85rem; color: #6b7280; margin-left: 6px; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+  .btn:hover { background: #f9fafb; border-color: #9ca3af; }
+  .btn.primary { background: #10b981; color: #fff; border-color: #059669; }
+  .btn.primary:hover { background: #059669; }
+  .btn.copy { flex: 1; background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .btn.copy:hover { background: #dbeafe; }
+  .btn.ghost { background: #f3f4f6; color: #111827; border-color: transparent; }
+  .btn.ghost:hover { background: #e5e7eb; }
+  .kpi-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (min-width: 560px) { .kpi-row { grid-template-columns: repeat(5, 1fr); } }
+  .kpi { background: #fff; border-radius: 14px; padding: 14px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e5e7eb; text-align: center; }
+  .kpi .label { font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; font-weight: 700; }
+  .kpi .value { font-size: 1.8rem; font-weight: 800; color: #111827; }
+  .kpi .value.hot { color: #dc2626; }
+  .kpi .value.warm { color: #d97706; }
+  .kpi .value.cold { color: #6b7280; }
+  .kpi .value.risk { color: #dc2626; }
+  .card { background: #fff; border-radius: 14px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 16px; overflow: hidden; }
+  .card-header { padding: 14px 16px; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-weight: 800; font-size: 1rem; color: #111827; display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 14px 16px; }
+  .sec-content { display: flex; flex-direction: column; gap: 10px; }
+  .sec-line { display: flex; align-items: baseline; gap: 8px; font-size: 0.95rem; }
+  .sec-line .key { color: #6b7280; font-weight: 700; }
+  .sec-line .val { color: #111827; font-weight: 800; }
+  .action-plan { background: #fef3c7; border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; color: #92400e; border: 1px solid #fde68a; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; padding: 8px 12px; border-radius: 20px; border: 1px solid #d1d5db; background: #fff; color: #374151; font-size: 0.86rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .tab.active { background: #10b981; color: #fff; border-color: #059669; }
+  .search-box { flex: 1; min-width: 150px; }
+  .search-box input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; font-size: 0.95rem; color: #111827; }
+  .search-box input:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+  .leads-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .lead-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden; }
+  .lead-card.risk { border-left: 4px solid #dc2626; }
+  .lead-chip { position: absolute; top: 12px; right: 12px; padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 900; color: #fff; letter-spacing: 0.05em; }
+  .chip.hot { background: #dc2626; }
+  .chip.warm { background: #d97706; }
+  .chip.cold { background: #9ca3af; }
+  .lead-name { font-weight: 800; font-size: 1.05rem; color: #111827; margin-bottom: 2px; }
+  .lead-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.84rem; color: #4b5563; margin-bottom: 10px; }
+  .lead-meta b { color: #111827; }
+  .lead-notes { font-size: 0.84rem; color: #6b7280; font-style: italic; margin-bottom: 12px; }
+  .lead-actions { display: flex; gap: 8px; }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; color: #fff; }
+  .tag.risk { background: #dc2626; }
+  .tag.ok { background: #10b981; }
+  .empty { text-align: center; color: #6b7280; padding: 26px; font-size: 0.95rem; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px; backdrop-filter: blur(4px); }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+  .modal-header { padding: 16px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-weight: 800; font-size: 1.1rem; color: #111827; }
+  .close-modal { background: transparent; border: none; font-size: 1.6rem; color: #6b7280; cursor: pointer; line-height: 1; padding: 0 4px; }
+  .modal-body { padding: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 0.85rem; font-weight: 800; color: #374151; margin-bottom: 6px; }
+  .form-control { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #d1d5db; background: #fff; font-size: 0.95rem; color: #111827; direction: ltr; }
+  .form-control:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.15); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-footer { padding: 14px 16px; border-top: 1px solid #f3f4f6; display: flex; gap: 8px; justify-content: flex-end; }
+  footer { margin-top: 26px; padding: 18px 0; color: #6b7280; font-size: 0.78rem; text-align: center; border-top: 1px solid #e5e7eb; }
+  .hint { font-size: 0.8rem; color: #9ca3af; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <div class="brand"><span class="dot"></span>Clinic &amp; Aesthetic Lead Qualifier Pro</div>
+      <div class="subtitle">لوحة تأهيل عملاء العيادات التجميلية — عرض توضيحي 작동 مباشرة في المتصفح</div>
+    </div>
+    <button class="btn primary" id="openAdd" title="إضافة طلب تجريبي">+ إضافة طلب تجريبي</button>
+  </header>
+
+  <!-- KPI cards -->
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">إجمالي العملاء</div><div class="value" id="kpiTotal">0</div></div>
+    <div class="kpi"><div class="label">ساخن (HOT)</div><div class="value hot" id="kpiHot">0</div></div>
+    <div class="kpi"><div class="label">دافئ (WARM)</div><div class="value warm" id="kpiWarm">0</div></div>
+    <div class="kpi"><div class="label">بارد (COLD)</div><div class="value cold" id="kpiCold">0</div></div>
+    <div class="kpi"><div class="label">خطر متابعة</div><div class="value risk" id="kpiRisk">0</div></div>
+  </div>
+
+  <!-- Secretary quick summary -->
+  <div class="card">
+    <div class="card-header"><div class="card-title">ملخص سريع للسكرتارية</div></div>
+    <div class="card-body">
+      <div class="sec-content">
+        <div class="sec-line"><span class="key">المكالمات الأولوية:</span> <span class="val" id="secPriority">—</span></div>
+        <div class="sec-line"><span class="key">متابعة متأخرة:</span> <span class="val" id="secOverdue">0</span></div>
+        <div class="sec-line"><span class="key">خطة العمل:</span> <span class="val" id="secPlan">—</span></div>
+      </div>
+      <div class="action-plan" id="secAction" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="search-box"><input type="search" id="search" placeholder="ابحث باسم المريض أو العلاج أو المدينة…"></div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-filter="all">الكل</button>
+    <button class="tab" data-filter="hot">ساخن (HOT)</button>
+    <button class="tab" data-filter="warm">دافئ (WARM)</button>
+    <button class="tab" data-filter="cold">بارد (COLD)</button>
+    <button class="tab" data-filter="risk">خطر متابعة</button>
+  </div>
+
+  <!-- Leads list -->
+  <div class="leads-grid" id="leadsGrid"></div>
+  <div class="empty" id="emptyState" style="display:none;">لا توجد نتائج مطابقة.</div>
+
+  <footer>
+    Clinic &amp; Aesthetic Lead Qualifier Pro — عرض توضيحي ذاتي التشغيل (لا خادم خلفي). البيانات مدمجة من <code>modules/clinic_qualifier/sample_leads.json</code>.
+  </footer>
+</div>
+
+<!-- Add lead modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">إضافة طلب تجريبي جديد</div>
+      <button class="close-modal" id="closeAdd">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="addForm">
+        <div class="form-group">
+          <label class="form-label">اسم المريض</label>
+          <input type="text" class="form-control" name="name" placeholder="مثال: سارة العمري" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">العلاج المطلوب</label>
+            <select class="form-control" name="service" required>
+              <option value="Botox">Botox</option>
+              <option value="Hair Transplant">زراعة الشعر</option>
+              <option value="Laser Hair Removal">إزالة الشعر بالليزر</option>
+              <option value="Rhinoplasty">تجميل الأنف</option>
+              <option value="Dermal Fillers">Pudo de Relleno</option>
+              <option value="Teeth Whitening">تبييض الأسنان</option>
+              <option value="Body Contouring">نحت الجسم</option>
+              <option value="Skin Rejuvenation">تجديد البشرة</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المدينة</label>
+            <input type="text" class="form-control" name="city" placeholder="الدار البيضاء" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">القناة</label>
+            <select class="form-control" name="channel" required>
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Instagram">Instagram</option>
+              <option value="Facebook">Facebook</option>
+              <option value="Website">الموقع الإلكتروني</option>
+              <option value="Referral">إحالة</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الميزانية (درهم مغربي)</label>
+            <input type="number" class="form-control" name="budget_mad" placeholder="مثال: 8000" min="0" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">أيام الاستعجال</label>
+          <input type="number" class="form-control" name="urgency_days" placeholder="مثال: 3" min="0" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ملاحظات</label>
+          <textarea class="form-control" name="notes" rows="3" placeholder="أي ملاحظات خاصة بالمتابعة…"></textarea>
+        </div>
+        <div class="hint">سيتم احتساب النقاط والتصنيف تلقائياً عند الإضافة.</div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn ghost" id="cancelAdd">إلغاء</button>
+      <button class="btn primary" type="button" id="saveAdd">إضافة العميل</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SEED_LEADS = [
+  { id:"L001", name:"Sara El Amrani", service:"Botox", budget_mad:3500, urgency_days:2, city:"Casablanca", channel:"WhatsApp", notes:"Veut un rdv rapide avant un mariage. Demande disponibilités cette semaine." },
+  { id:"L002", name:"Youssef Berrada", service:"Hair Transplant", budget_mad:45000, urgency_days:5, city:"Rabat", channel:"Instagram", notes:"Demande prix et résultats avant/après. Très intéressé, veut consultation." },
+  { id:"L003", name:"Nadia Tazi", service:"Laser Hair Removal", budget_mad:8000, urgency_days:14, city:"Marrakech", channel:"Facebook", notes:"Hésite entre 3 séances ou forfait complet. Pas de réponse depuis 3 jours." },
+  { id:"L004", name:"Karim Benjelloun", service:"Rhinoplasty", budget_mad:60000, urgency_days:30, city:"Casablanca", channel:"Website", notes:"Premier contact, demande simulation 3D. Pas de retour depuis 5 jours." },
+  { id:"L005", name:"Fatima Zahra Idrissi", service:"Dermal Fillers", budget_mad:2500, urgency_days:1, city:"Tangier", channel:"WhatsApp", notes:"Veut correction rapide des lèvres. Budget serré, veut promo." },
+  { id:"L006", name:"Amine Chraibi", service:"Teeth Whitening", budget_mad:1500, urgency_days:21, city:"Fes", channel:"Referral", notes:"Recommandé par un patient existant. Flexible sur la date." },
+  { id:"L007", name:"Houda Mansouri", service:"Body Contouring", budget_mad:20000, urgency_days:7, city:"Agadir", channel:"Instagram", notes:"Veut voir les résultats et le temps de récupération. En attente de réponse depuis 2 jours." },
+  { id:"L008", name:"Omar Alaoui", service:"Skin Rejuvenation", budget_mad:4000, urgency_days:60, city:"Casablanca", channel:"Website", notes:"Simple demande d'information. Pas de budget confirmé." }
+];
+
+const CLASS_AR = { HOT:"ساخن", WARM:"دافئ", COLD:"بارد" };
+
+let leads = JSON.parse(JSON.stringify(SEED_LEADS));
+let filter = "all";
+let search = "";
+
+function scoreLead(l) {
+  let score = 0;
+  const b = Number(l.budget_mad)||0;
+  const u = Number(l.urgency_days)||999;
+  const ch = l.channel||"";
+  const n = ((l.notes||"")).toLowerCase();
+  if (b>=20000) score+=40; else if (b>=5000) score+=25; else score+=10;
+  if (u<=3) score+=30; else if (u<=10) score+=18; else score+=5;
+  if (ch==="WhatsApp"||ch==="Referral") score+=15; else if (ch==="Instagram"||ch==="Website") score+=10; else score+=5;
+  if (/très intéress|interested|rdv|consultation/.test(n)) score+=10;
+  if (/hésite|pas de réponse|en attente|pas de retour/.test(n)) score-=5;
+  score = Math.max(0, Math.min(100, score));
+  let cls = score>=70?"HOT": score>=45?"WARM":"COLD";
+  let risk = false;
+  if (u<=10 && /pas de réponse|en attente|pas de retour/.test(n)) risk=true;
+  if (/pas de budget/.test(n)) risk=true;
+  return { score, cls, risk };
+}
+
+function enrich() {
+  return leads.map(l => { const s = scoreLead(l); return {...l, ...s}; });
+}
+
+function replyFor(l, cls) {
+  const first = (l.name||"").split(" ")[0];
+  const svc = l.service;
+  const city = l.city;
+  if (cls==="HOT") return `أهلاً ${first}, شكراً لاهتمامك بـ ${svc}. لدينا مواعيد متاحة هذا الأسبوع في ${city}. هل تود حجز استشارة مجانية؟ رد هنا وأؤكد لك الموعد.`;
+  if (cls==="WARM") return `أهلاً ${first}, شكراً لمراسلتك بخصوص ${svc}. أرفق لك التفاصيل والأسعار وصور قبل وبعد. أي يوم يناسبك للاستشارة في ${city}؟`;
+  return `أهلاً ${first}, شكراً لاهتمامك بـ ${svc}. إليك كتيبنا وأسعارنا التقريبية. لا تتردد في التواصل معنا عندما تكون مستعداً.`;
+}
+
+function nextStep(cls, risk) {
+  if (risk) return "متابعة عاجلة — لم يجب منذ أيام";
+  if (cls==="HOT") return "اتصل اليوم لتحديد موعد استشارة";
+  if (cls==="WARM") return "أرسل التفاصيل والأسعار عبر واتساب";
+  return "أعد التواصل عبر رسالة متابعة";
+}
+
+function statusText(risk) {
+  return risk ? "خطر متابعة" : "طبيعي";
+}
+
+function render() {
+  const data = enrich();
+  const filtered = data.filter(l => {
+    const matchSearch = search ? (l.name+l.service+l.city+l.channel+l.notes).toLowerCase().includes(search) : true;
+    if (filter==="all") return matchSearch;
+    if (filter==="risk") return matchSearch && l.risk;
+    return matchSearch && l.cls===filter.toUpperCase();
+  });
+
+  document.getElementById("leadsGrid").innerHTML = "";
+  document.getElementById("emptyState").style.display = filtered.length ? "none" : "block";
+
+  const hot = data.filter(l=>l.cls==="HOT").length;
+  const warm = data.filter(l=>l.cls==="WARM").length;
+  const cold = data.filter(l=>l.cls==="COLD").length;
+  const riskCount = data.filter(l=>l.risk).length;
+  document.getElementById("kpiTotal").textContent = data.length;
+  document.getElementById("kpiHot").textContent = hot;
+  document.getElementById("kpiWarm").textContent = warm;
+  document.getElementById("kpiCold").textContent = cold;
+  document.getElementById("kpiRisk").textContent = riskCount;
+
+  const hotLeads = data.filter(l=>l.cls==="HOT");
+  const overdue = data.filter(l=>l.risk);
+  document.getElementById("secPriority").innerHTML = hotLeads.length ? hotLeads.map(l=>l.name).join("، ") : "لا يوجد عملاء ساخنون";
+  document.getElementById("secOverdue").textContent = overdue.length;
+  const plan = hotLeads.length
+    ? `اتصل بـ ${hotLeads.map(l=>l.name).join("، ")} اليوم، ثم أرسل ردود دافئة، وأعد تنشيط العملاء الباردين عبر واتساب.`
+    : "لا يوجد عملاء ساخنون للاتصال بهم اليوم.";
+  document.getElementById("secPlan").textContent = plan;
+  const action = document.getElementById("secAction");
+  action.style.display = overdue.length ? "block" : "none";
+  action.textContent = overdue.length ? `⚠️ ${overdue.length} عميل يحتاج متابعة عاجلة.` : "";
+
+  const grid = document.getElementById("leadsGrid");
+  filtered.forEach(l => {
+    const card = document.createElement("div");
+    card.className = "lead-card" + (l.risk ? " risk" : "");
+    const chipCls = l.cls.toLowerCase();
+    const reply = replyFor(l, l.cls);
+    const step = nextStep(l.cls, l.risk);
+    card.innerHTML = `
+      <span class="lead-chip chip ${chipCls}">${CLASS_AR[l.cls]}${l.risk ? " · خطر" : ""}</span>
+      <div class="lead-name">${escapeHtml(l.name)}</div>
+      <div class="lead-meta">
+        <div><b>العلاج:</b> ${escapeHtml(l.service)}</div>
+        <div><b>الميزانية:</b> ${Number(l.budget_mad).toLocaleString()} درهم</div>
+        <div><b>الاستعجال:</b> ${l.urgency_days} أيام</div>
+        <div><b>النقاط:</b> ${l.score}/100</div>
+        <div><b>القناة:</b> ${escapeHtml(l.channel)}</div>
+        <div><b>المدينة:</b> ${escapeHtml(l.city)}</div>
+      </div>
+      ${l.notes ? `<div class="lead-notes">“${escapeHtml(l.notes)}”</div>` : ""}
+      <div class="lead-actions">
+        <span class="tag ${l.risk?"risk":"ok"}">${statusText(l.risk)}</span>
+        <button class="btn copy" data-reply="${escapeAttr(reply)}">نسخ الرد الجاهز</button>
+      </div>
+      <div style="margin-top:10px;"><b class="hint">الخطوة التالية:</b> <span style="color:#374151;font-size:0.9rem;">${step}</span></div>
+    `;
+    grid.appendChild(card);
+  });
+
+  document.querySelectorAll(".btn.copy").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const text = btn.getAttribute("data-reply").replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "تم النسخ ✓";
+        setTimeout(()=>{ btn.textContent = old; }, 1400);
+      });
+    });
+  });
+}
+
+function escapeHtml(t){ return String(t||"").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function escapeAttr(t){ return String(t||"").replace(/"/g,"&quot;"); }
+
+document.getElementById("search").addEventListener("input", e => { search = e.target.value.toLowerCase(); render(); });
+document.getElementById("tabs").addEventListener("click", e => {
+  if (e.target.matches(".tab")) {
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    e.target.classList.add("active");
+    filter = e.target.dataset.filter;
+    render();
+  }
+});
+
+const openAdd=document.getElementById("openAdd"), closeAdd=document.getElementById("closeAdd"), cancelAdd=document.getElementById("cancelAdd"), saveAdd=document.getElementById("saveAdd"), modal=document.getElementById("addModal"), form=document.getElementById("addForm");
+function openModal(){ modal.classList.add("open"); }
+function closeModal(){ modal.classList.remove("open"); }
+openAdd.addEventListener("click", openModal);
+closeAdd.addEventListener("click", closeModal);
+cancelAdd.addEventListener("click", closeModal);
+modal.addEventListener("click", e=>{ if(e.target===modal) closeModal(); });
+
+saveAdd.addEventListener("click", () => {
+  if (!form.checkValidity()) { form.reportValidity(); return; }
+  const fd = new FormData(form);
+  const newLead = {
+    id: "NEW"+Date.now(),
+    name: fd.get("name"),
+    service: fd.get("service"),
+    budget_mad: Number(fd.get("budget_mad"))||0,
+    urgency_days: Number(fd.get("urgency_days"))||0,
+    city: fd.get("city"),
+    channel: fd.get("channel"),
+    notes: fd.get("notes")||""
+  };
+  leads.push(newLead);
+  try { localStorage.setItem("cq_leads", JSON.stringify(leads)); } catch(e){}
+  form.reset();
+  closeModal();
+  render();
+});
+
+try {
+  const stored = localStorage.getItem("cq_leads");
+  if (stored) leads = JSON.parse(stored);
+} catch(e){}
+
+render();
+</script>
+</body>
+</html>
