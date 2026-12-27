@@ -80,6 +80,11 @@
   .modal-footer { padding: 14px 16px; border-top: 1px solid #f3f4f6; display: flex; gap: 8px; justify-content: flex-end; }
   footer { margin-top: 26px; padding: 18px 0; color: #6b7280; font-size: 0.78rem; text-align: center; border-top: 1px solid #e5e7eb; }
   .hint { font-size: 0.8rem; color: #9ca3af; margin-bottom: 2px; }
+  .gemini-panel input, .gemini-panel textarea, .gemini-panel select { direction: ltr; text-align: left; }
+  .gemini-panel textarea#geminiPrompt, .gemini-panel textarea#geminiOut { direction: rtl; text-align: right; }
+  .gemini-status { font-size: 0.82rem; color: #6b7280; margin-top: 6px; }
+  .gemini-status.ok { color: #059669; }
+  .gemini-status.err { color: #dc2626; }
 </style>
 </head>
 <body>
@@ -111,6 +116,39 @@
         <div class="sec-line"><span class="key">خطة العمل:</span> <span class="val" id="secPlan">—</span></div>
       </div>
       <div class="action-plan" id="secAction" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- Gemini AI reply generator -->
+  <div class="card" id="geminiCard">
+    <div class="card-header"><div class="card-title">✨ مولد الردود — Gemini AI</div></div>
+    <div class="card-body gemini-panel">
+      <div class="form-group">
+        <label class="form-label">مفتاح Gemini API (يُحفظ في المتصفح فقط)</label>
+        <input type="password" class="form-control" id="geminiKey" placeholder="AIza..." autocomplete="off">
+        <div class="hint">⚠️ المفتاح يُحفظ في localStorage (متصفحك فقط، لا يُرسل إلى أي خادم). لا تشاركه ولا تلصقه في كود منشور.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">موجّه العيادة (System Prompt)</label>
+        <textarea class="form-control" id="geminiPrompt" rows="4">أنت مساعد عيادة تجميل. أجب بالعربية (أو الفرنسية حسب لغة المريض). قدم معلومات عن الخدمات والأسعار التقريبية وساعات العمل ورابط الحجز. لا تقدم تشخيصاً طبياً. كن مهذباً ومختصراً.</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">اختر عميلًا</label>
+          <select class="form-control" id="geminiLead"></select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end;">
+          <button class="btn primary" id="geminiGen" style="width:100%;">توليد بالذكاء الاصطناعي (Gemini)</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الرد المُولّد</label>
+        <textarea class="form-control" id="geminiOut" rows="5" readonly placeholder="سيظهر الرد هنا…"></textarea>
+      </div>
+      <div class="lead-actions">
+        <button class="btn copy" id="geminiCopy">نسخ الرد</button>
+      </div>
+      <div class="gemini-status" id="geminiStatus"></div>
     </div>
   </div>
 
@@ -156,7 +194,7 @@
               <option value="Hair Transplant">زراعة الشعر</option>
               <option value="Laser Hair Removal">إزالة الشعر بالليزر</option>
               <option value="Rhinoplasty">تجميل الأنف</option>
-              <option value="Dermal Fillers">Pudo de Relleno</option>
+              <option value="Dermal Fillers">필ر البشرة (Pudo de Relleno)</option>
               <option value="Teeth Whitening">تبييض الأسنان</option>
               <option value="Body Contouring">نحت الجسم</option>
               <option value="Skin Rejuvenation">تجديد البشرة</option>
@@ -202,6 +240,7 @@
 </div>
 
 <script>
+/* Leads data embedded from modules/clinic_qualifier/sample_leads.json */
 const SEED_LEADS = [
   { id:"L001", name:"Sara El Amrani", service:"Botox", budget_mad:3500, urgency_days:2, city:"Casablanca", channel:"WhatsApp", notes:"Veut un rdv rapide avant un mariage. Demande disponibilités cette semaine." },
   { id:"L002", name:"Youssef Berrada", service:"Hair Transplant", budget_mad:45000, urgency_days:5, city:"Rabat", channel:"Instagram", notes:"Demande prix et résultats avant/après. Très intéressé, veut consultation." },
@@ -213,12 +252,57 @@ const SEED_LEADS = [
   { id:"L008", name:"Omar Alaoui", service:"Skin Rejuvenation", budget_mad:4000, urgency_days:60, city:"Casablanca", channel:"Website", notes:"Simple demande d'information. Pas de budget confirmé." }
 ];
 
+const LABELS_AR = { hot:"ساخن", warm:"دافئ", cold:"بارد", all:"الكل", risk:"خطر متابعة" };
 const CLASS_AR = { HOT:"ساخن", WARM:"دافئ", COLD:"بارد" };
 
 let leads = JSON.parse(JSON.stringify(SEED_LEADS));
 let filter = "all";
 let search = "";
 
+/* Gemini AI helpers */
+function loadGeminiSettings() {
+  const k = document.getElementById('geminiKey');
+  const p = document.getElementById('geminiPrompt');
+  if (k) k.value = localStorage.getItem('cq_gemini_key') || '';
+  if (p) p.value = localStorage.getItem('cq_gemini_prompt') || p.value;
+}
+function populateGeminiLeads() {
+  const sel = document.getElementById('geminiLead');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = leads.map(l=>`<option value="${escapeAttr(l.id)}">${escapeHtml(l.name)} — ${escapeHtml(l.service)}</option>`).join('');
+  if (cur && leads.some(l=>l.id===cur)) sel.value = cur;
+}
+async function generateGemini(lead) {
+  const key = (localStorage.getItem('cq_gemini_key')||'').trim();
+  const prompt = (localStorage.getItem('cq_gemini_prompt')||document.getElementById('geminiPrompt').value||'').trim();
+  const status = document.getElementById('geminiStatus');
+  const out = document.getElementById('geminiOut');
+  if (!key) { fallbackGemini(lead, out, status, 'مفتاح Gemini غير موجود — استخدام القواعد المحلية.'); return; }
+  const userMsg = `Lead: ${lead.name}, service: ${lead.service}, city: ${lead.city}, budget: ${lead.budget_mad} MAD, urgency: ${lead.urgency_days} days, channel: ${lead.channel}, notes: ${lead.notes}. Generate a ready-to-send reply in Arabic or French.`;
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const body = { contents: [{ parts: [{ text: userMsg }] }], systemInstruction: { parts: [{ text: prompt }] } };
+    const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '';
+    if (!text) throw new Error('empty response');
+    out.value = text;
+    status.textContent = 'تم التوليد عبر Gemini ✓';
+    status.className = 'gemini-status ok';
+  } catch(e) {
+    fallbackGemini(lead, out, status, 'فشل Gemini ('+e.message+') — استخدام القواعد المحلية.');
+  }
+}
+function fallbackGemini(lead, out, status, msg) {
+  const cls = scoreLead(lead).cls;
+  out.value = replyFor(lead, cls);
+  status.textContent = msg;
+  status.className = 'gemini-status err';
+}
+
+/* Scoring (mirrors modules/clinic_qualifier/qualify_leads.py) */
 function scoreLead(l) {
   let score = 0;
   const b = Number(l.budget_mad)||0;
@@ -274,6 +358,7 @@ function render() {
   document.getElementById("leadsGrid").innerHTML = "";
   document.getElementById("emptyState").style.display = filtered.length ? "none" : "block";
 
+  // KPIs
   const hot = data.filter(l=>l.cls==="HOT").length;
   const warm = data.filter(l=>l.cls==="WARM").length;
   const cold = data.filter(l=>l.cls==="COLD").length;
@@ -284,9 +369,11 @@ function render() {
   document.getElementById("kpiCold").textContent = cold;
   document.getElementById("kpiRisk").textContent = riskCount;
 
+  // Secretary summary
   const hotLeads = data.filter(l=>l.cls==="HOT");
   const overdue = data.filter(l=>l.risk);
-  document.getElementById("secPriority").innerHTML = hotLeads.length ? hotLeads.map(l=>l.name).join("، ") : "لا يوجد عملاء ساخنون";
+  const prioEl = document.getElementById("secPriority");
+  prioEl.innerHTML = hotLeads.length ? hotLeads.map(l=>l.name).join("، ") : "لا يوجد عملاء ساخنون";
   document.getElementById("secOverdue").textContent = overdue.length;
   const plan = hotLeads.length
     ? `اتصل بـ ${hotLeads.map(l=>l.name).join("، ")} اليوم، ثم أرسل ردود دافئة، وأعد تنشيط العملاء الباردين عبر واتساب.`
@@ -296,6 +383,7 @@ function render() {
   action.style.display = overdue.length ? "block" : "none";
   action.textContent = overdue.length ? `⚠️ ${overdue.length} عميل يحتاج متابعة عاجلة.` : "";
 
+  // Lead cards
   const grid = document.getElementById("leadsGrid");
   filtered.forEach(l => {
     const card = document.createElement("div");
@@ -318,11 +406,15 @@ function render() {
       <div class="lead-actions">
         <span class="tag ${l.risk?"risk":"ok"}">${statusText(l.risk)}</span>
         <button class="btn copy" data-reply="${escapeAttr(reply)}">نسخ الرد الجاهز</button>
+        <button class="btn" data-gemini="${l.id}" style="background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe;">✨ Gemini</button>
       </div>
       <div style="margin-top:10px;"><b class="hint">الخطوة التالية:</b> <span style="color:#374151;font-size:0.9rem;">${step}</span></div>
     `;
     grid.appendChild(card);
   });
+
+  // Copy handlers
+  populateGeminiLeads();
 
   document.querySelectorAll(".btn.copy").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -334,11 +426,19 @@ function render() {
       });
     });
   });
+
+  document.querySelectorAll("[data-gemini]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const lead = leads.find(l=>l.id===btn.dataset.gemini);
+      if (lead) { const sel=document.getElementById('geminiLead'); if(sel) sel.value=lead.id; generateGemini(lead); document.getElementById('geminiCard').scrollIntoView({behavior:'smooth'}); }
+    });
+  });
 }
 
 function escapeHtml(t){ return String(t||"").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 function escapeAttr(t){ return String(t||"").replace(/"/g,"&quot;"); }
 
+/* Controls wiring */
 document.getElementById("search").addEventListener("input", e => { search = e.target.value.toLowerCase(); render(); });
 document.getElementById("tabs").addEventListener("click", e => {
   if (e.target.matches(".tab")) {
@@ -349,6 +449,7 @@ document.getElementById("tabs").addEventListener("click", e => {
   }
 });
 
+/* Modal wiring */
 const openAdd=document.getElementById("openAdd"), closeAdd=document.getElementById("closeAdd"), cancelAdd=document.getElementById("cancelAdd"), saveAdd=document.getElementById("saveAdd"), modal=document.getElementById("addModal"), form=document.getElementById("addForm");
 function openModal(){ modal.classList.add("open"); }
 function closeModal(){ modal.classList.remove("open"); }
@@ -377,11 +478,34 @@ saveAdd.addEventListener("click", () => {
   render();
 });
 
+// Load persisted leads if any
 try {
   const stored = localStorage.getItem("cq_leads");
   if (stored) leads = JSON.parse(stored);
 } catch(e){}
 
+loadGeminiSettings();
+const geminiKeyEl = document.getElementById('geminiKey');
+const geminiPromptEl = document.getElementById('geminiPrompt');
+if (geminiKeyEl) geminiKeyEl.addEventListener('input', e => localStorage.setItem('cq_gemini_key', e.target.value));
+if (geminiPromptEl) geminiPromptEl.addEventListener('input', e => localStorage.setItem('cq_gemini_prompt', e.target.value));
+const geminiGenEl = document.getElementById('geminiGen');
+if (geminiGenEl) geminiGenEl.addEventListener('click', () => {
+  const sel = document.getElementById('geminiLead');
+  const lead = leads.find(l=>l.id===sel.value) || leads[0];
+  if (lead) generateGemini(lead);
+});
+const geminiCopyEl = document.getElementById('geminiCopy');
+if (geminiCopyEl) geminiCopyEl.addEventListener('click', () => {
+  const out = document.getElementById('geminiOut');
+  navigator.clipboard.writeText(out.value).then(() => {
+    const old = geminiCopyEl.textContent;
+    geminiCopyEl.textContent = 'تم النسخ ✓';
+    setTimeout(()=>{ geminiCopyEl.textContent = old; }, 1400);
+  });
+});
+
+// Init
 render();
 </script>
 </body>
