@@ -281,10 +281,14 @@ async function generateGemini(lead) {
   if (!key) { fallbackGemini(lead, out, status, 'مفتاح Gemini غير موجود — استخدام القواعد المحلية.'); return; }
   const userMsg = `Lead: ${lead.name}, service: ${lead.service}, city: ${lead.city}, budget: ${lead.budget_mad} MAD, urgency: ${lead.urgency_days} days, channel: ${lead.channel}, notes: ${lead.notes}. Generate a ready-to-send reply in Arabic or French.`;
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
     const body = { contents: [{ parts: [{ text: userMsg }] }], systemInstruction: { parts: [{ text: prompt }] } };
     const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
-    if (!res.ok) throw new Error('HTTP '+res.status);
+    if (!res.ok) {
+      let detail = '';
+      try { detail = await res.text(); } catch(_) {}
+      throw new Error(`HTTP ${res.status} ${res.statusText}${detail ? ' — ' + detail.slice(0, 300) : ''}`);
+    }
     const data = await res.json();
     const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '';
     if (!text) throw new Error('empty response');
