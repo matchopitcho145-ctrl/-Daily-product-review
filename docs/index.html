@@ -81,7 +81,7 @@
   footer { margin-top: 26px; padding: 18px 0; color: #6b7280; font-size: 0.78rem; text-align: center; border-top: 1px solid #e5e7eb; }
   .hint { font-size: 0.8rem; color: #9ca3af; margin-bottom: 2px; }
   .gemini-panel input, .gemini-panel textarea, .gemini-panel select { direction: ltr; text-align: left; }
-  .gemini-panel textarea#geminiPrompt, .gemini-panel textarea#geminiOut { direction: rtl; text-align: right; }
+  .gemini-panel textarea#geminiOut { direction: rtl; text-align: right; }
   .gemini-status { font-size: 0.82rem; color: #6b7280; margin-top: 6px; }
   .gemini-status.ok { color: #059669; }
   .gemini-status.err { color: #dc2626; }
@@ -119,19 +119,11 @@
     </div>
   </div>
 
-  <!-- Gemini AI reply generator -->
+  <!-- Gemini AI reply generator (webhook) -->
   <div class="card" id="geminiCard">
     <div class="card-header"><div class="card-title">✨ مولد الردود — Gemini AI</div></div>
     <div class="card-body gemini-panel">
-      <div class="form-group">
-        <label class="form-label">مفتاح Gemini API (يُحفظ في المتصفح فقط)</label>
-        <input type="password" class="form-control" id="geminiKey" placeholder="AIza..." autocomplete="off">
-        <div class="hint">⚠️ المفتاح يُحفظ في localStorage (متصفحك فقط، لا يُرسل إلى أي خادم). لا تشاركه ولا تلصقه في كود منشور.</div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">موجّه العيادة (System Prompt)</label>
-        <textarea class="form-control" id="geminiPrompt" rows="4">أنت مساعد عيادة تجميل. أجب بالعربية (أو الفرنسية حسب لغة المريض). قدم معلومات عن الخدمات والأسعار التقريبية وساعات العمل ورابط الحجز. لا تقدم تشخيصاً طبياً. كن مهذباً ومختصراً.</textarea>
-      </div>
+      <div class="hint">🔗 الردود تُنتج عبر Supabase Webhook (`clinic-reply-webhook`). المفتاح `GEMINI_API_KEY` يُحفظ في Secrets على Supabase فقط، ولا يظهر في هذا الملف. الأسعار بالدرهم (MAD / درهم) فقط.</div>
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">اختر عميلًا</label>
@@ -259,12 +251,12 @@ let leads = JSON.parse(JSON.stringify(SEED_LEADS));
 let filter = "all";
 let search = "";
 
-/* Gemini AI helpers */
+/* Gemini / Webhook helpers */
+function cleanQuotes(t) {
+  return String(t||'').replace(/[“”‘’]/g, '');
+}
 function loadGeminiSettings() {
-  const k = document.getElementById('geminiKey');
-  const p = document.getElementById('geminiPrompt');
-  if (k) k.value = localStorage.getItem('cq_gemini_key') || '';
-  if (p) p.value = localStorage.getItem('cq_gemini_prompt') || p.value;
+  // webhook-mode: nothing to load; GEMINI_API_KEY stays in Supabase Secrets only
 }
 function populateGeminiLeads() {
   const sel = document.getElementById('geminiLead');
@@ -273,30 +265,31 @@ function populateGeminiLeads() {
   sel.innerHTML = leads.map(l=>`<option value="${escapeAttr(l.id)}">${escapeHtml(l.name)} — ${escapeHtml(l.service)}</option>`).join('');
   if (cur && leads.some(l=>l.id===cur)) sel.value = cur;
 }
+function detectLang(l) {
+  const txt = ((l.notes||'') + ' ' + (l.name||'') + ' ' + (l.city||'')).toLowerCase();
+  if (/(vous|demande|prix|pour|Botox|Réserv|traitement)/.test(txt)) return 'fr';
+  return 'ar';
+}
 async function generateGemini(lead) {
-  const key = (localStorage.getItem('cq_gemini_key')||'').trim();
-  const prompt = (localStorage.getItem('cq_gemini_prompt')||document.getElementById('geminiPrompt').value||'').trim();
   const status = document.getElementById('geminiStatus');
   const out = document.getElementById('geminiOut');
-  if (!key) { fallbackGemini(lead, out, status, 'مفتاح Gemini غير موجود — استخدام القواعد المحلية.'); return; }
-  const userMsg = `Lead: ${lead.name}, service: ${lead.service}, city: ${lead.city}, budget: ${lead.budget_mad} MAD, urgency: ${lead.urgency_days} days, channel: ${lead.channel}, notes: ${lead.notes}. Generate a ready-to-send reply in Arabic or French.`;
+  const language = detectLang(lead);
+  const message = `سؤال عن ${lead.service} في ${lead.city}. الميزانية: ${lead.budget_mad} درهم، الاستعجال: ${lead.urgency_days} يوم. ملاحظات: ${lead.notes || ''}`.trim();
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
-    const body = { contents: [{ parts: [{ text: userMsg }] }], systemInstruction: { parts: [{ text: prompt }] } };
-    const res = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    const res = await fetch('https://bhftcgtpycrfeomdkvyq.supabase.co/functions/v1/clinic-reply-webhook', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message, sender: lead.name, language }) });
     if (!res.ok) {
       let detail = '';
       try { detail = await res.text(); } catch(_) {}
       throw new Error(`HTTP ${res.status} ${res.statusText}${detail ? ' — ' + detail.slice(0, 300) : ''}`);
     }
     const data = await res.json();
-    const text = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text) || '';
-    if (!text) throw new Error('empty response');
+    const text = data.reply || '';
+    if (!text) throw new Error('empty reply');
     out.value = text;
-    status.textContent = 'تم التوليد عبر Gemini ✓';
+    status.textContent = 'تم الرد عبر Webhook ✓';
     status.className = 'gemini-status ok';
   } catch(e) {
-    fallbackGemini(lead, out, status, 'فشل Gemini ('+e.message+') — استخدام القواعد المحلية.');
+    fallbackGemini(lead, out, status, 'فشل الرد ('+e.message+') — استخدام القواعد المحلية.');
   }
 }
 function fallbackGemini(lead, out, status, msg) {
@@ -406,7 +399,7 @@ function render() {
         <div><b>القناة:</b> ${escapeHtml(l.channel)}</div>
         <div><b>المدينة:</b> ${escapeHtml(l.city)}</div>
       </div>
-      ${l.notes ? `<div class="lead-notes">“${escapeHtml(l.notes)}”</div>` : ""}
+      ${l.notes ? `<div class="lead-notes">${escapeHtml(cleanQuotes(l.notes))}</div>` : ""}
       <div class="lead-actions">
         <span class="tag ${l.risk?"risk":"ok"}">${statusText(l.risk)}</span>
         <button class="btn copy" data-reply="${escapeAttr(reply)}">نسخ الرد الجاهز</button>
@@ -489,10 +482,6 @@ try {
 } catch(e){}
 
 loadGeminiSettings();
-const geminiKeyEl = document.getElementById('geminiKey');
-const geminiPromptEl = document.getElementById('geminiPrompt');
-if (geminiKeyEl) geminiKeyEl.addEventListener('input', e => localStorage.setItem('cq_gemini_key', e.target.value));
-if (geminiPromptEl) geminiPromptEl.addEventListener('input', e => localStorage.setItem('cq_gemini_prompt', e.target.value));
 const geminiGenEl = document.getElementById('geminiGen');
 if (geminiGenEl) geminiGenEl.addEventListener('click', () => {
   const sel = document.getElementById('geminiLead');
